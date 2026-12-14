@@ -1,0 +1,181 @@
+#VRML_SIM R2023b utf8
+
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2023b/projects/objects/backgrounds/protos/TexturedBackground.proto"
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2023b/projects/objects/backgrounds/protos/TexturedBackgroundLight.proto"
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2023b/projects/objects/floors/protos/RectangleArena.proto"
+
+WorldInfo {
+  info [
+    "Robot Balancin R02 - Control PID (Practica 4)"
+  ]
+  title "Robot Balancin R02"
+  basicTimeStep 10
+  contactProperties [
+    ContactProperties {
+      material1 "wheel_mat"
+      material2 "default"
+      coulombFriction [
+        1.2
+      ]
+    }
+  ]
+}
+Viewpoint {
+  orientation -0.18 0.25 0.95 2.35
+  position 0.45 -0.45 0.28
+  follow "robot_r02"
+}
+TexturedBackground {
+}
+TexturedBackgroundLight {
+}
+RectangleArena {
+  floorSize 4 4
+  floorTileSize 0.5 0.5
+}
+DEF ROBOT_R02 Robot {
+  translation 0 0 0.033
+  rotation 0 1 0 0.05
+  children [
+    # Chasis principal (base_link)
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.9 0.5 0.1
+        roughness 0.5
+        metalness 0
+      }
+      geometry Box {
+        size 0.055 0.095 0.135
+      }
+    }
+    # Bandeja superior y portapilas 2x18650 (eleva el centro de masa)
+    Transform {
+      translation 0 0 0.082
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.15 0.15 0.18
+            roughness 0.4
+          }
+          geometry Box {
+            size 0.075 0.105 0.028
+          }
+        }
+      ]
+    }
+    # Sensor IMU (InertialUnit + Gyro) alineado con +X frente, +Y izq, +Z arriba
+    InertialUnit {
+      name "imu"
+    }
+    Gyro {
+      name "gyro"
+    }
+    # Rueda Izquierda (eje Y positivo)
+    HingeJoint {
+      jointParameters HingeJointParameters {
+        axis 0 1 0
+        anchor 0 0.068 0
+      }
+      device [
+        RotationalMotor {
+          name "motor_izq"
+          maxVelocity 18.0
+          maxTorque 0.35
+        }
+        PositionSensor {
+          name "encoder_izq"
+        }
+      ]
+      endPoint Solid {
+        translation 0 0.068 0
+        rotation 1 0 0 1.5707963
+        children [
+          DEF RUEDA_SHAPE Shape {
+            appearance PBRAppearance {
+              baseColor 0.1 0.1 0.1
+              roughness 0.8
+            }
+            geometry Cylinder {
+              height 0.026
+              radius 0.033
+              subdivision 32
+            }
+          }
+        ]
+        name "rueda_izq"
+        contactMaterial "wheel_mat"
+        boundingObject Cylinder {
+          height 0.026
+          radius 0.033
+        }
+        physics Physics {
+          density -1
+          mass 0.045
+        }
+      }
+    }
+    # Rueda Derecha (eje Y positivo)
+    HingeJoint {
+      jointParameters HingeJointParameters {
+        axis 0 1 0
+        anchor 0 -0.068 0
+      }
+      device [
+        RotationalMotor {
+          name "motor_der"
+          maxVelocity 18.0
+          maxTorque 0.35
+        }
+        PositionSensor {
+          name "encoder_der"
+        }
+      ]
+      endPoint Solid {
+        translation 0 -0.068 0
+        rotation 1 0 0 1.5707963
+        children [
+          USE RUEDA_SHAPE
+        ]
+        name "rueda_der"
+        contactMaterial "wheel_mat"
+        boundingObject Cylinder {
+          height 0.026
+          radius 0.033
+        }
+        physics Physics {
+          density -1
+          mass 0.045
+        }
+      }
+    }
+  ]
+  name "robot_r02"
+  boundingObject Group {
+    children [
+      Transform {
+        translation 0 0 0.02
+        children [
+          Box {
+            size 0.055 0.095 0.12
+          }
+        ]
+      }
+      Transform {
+        translation 0 0 0.082
+        children [
+          Box {
+            size 0.075 0.105 0.028
+          }
+        ]
+      }
+    ]
+  }
+  physics Physics {
+    density -1
+    mass 0.42
+    centerOfMass [
+      0 0 0.055
+    ]
+  }
+  controller "controlador_balancin"
+}
